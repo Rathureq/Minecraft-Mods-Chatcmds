@@ -23,7 +23,7 @@ all commands in a GUI, and link a Last.fm account to share the song you are list
 | What | Command |
 |---|---|
 | Hypixel API key (needed by `!comp`, `!pb`, `!catalvl`, `!bank`, `!sblvl`, `!mp`, `!rng`) | `/cmd key <key>` |
-| Last.fm API key (needed by `!playing_music`) | `/cmd lastfmkey <key>` |
+| Last.fm API key (needed by `!song`) | `/cmd lastfmkey <key>` |
 | Last.fm account | `/cmd link <username>` |
 | Check what is configured | `/cmd status` |
 
@@ -64,9 +64,10 @@ Anyone can use them (the answers come from **your** account, stats are **yours**
 | `!mp [player]` | Magical Power |
 | `!role` | Class and class level of the Party Finder members |
 | `!count [cmd]` | Top 5 most used commands, or top 5 users of a command (stored in `config/chatcmds-usage.json`) |
+| `chatcmds-export.json` | Custom commands written by `/cmd export` (or the Export button) |
 | `!seymour` | Hex color of the dyed armor piece in your main hand (owner only) |
 | `!rng [drop]` | Fill rate of your selected RNG meter drop: `x rng / x req, x% fill` (see below) |
-| `!playing_music` | Song you are playing right now (Last.fm) |
+| `!song` | Song you are playing right now (Last.fm) |
 | `!music`, `!kayoux`, `!angrelin`, `!roast [name]`, `!metal [name]`, `!credit` | Fun commands |
 
 **Owner-only** (only the logged-in player can use them, the answer is shown only to you):
@@ -104,6 +105,11 @@ Each command has a 3 second cooldown to avoid spam.
 | `/cmd alias <name> <command>` | Shortcut: `/cmd alias !p !pcookie` makes `!p` run `!pcookie`. Extra words are kept: `/cmd alias !k pprice kismet`. Also `/cmd alias list` and `/cmd alias remove <name>` |
 | `/cmd reload` | Reloads the config files |
 | `/cmd rng select <drop>`, `/cmd rng score <category> <value>` | Set your selected drop / stored score by hand (Tab completes) |
+| `/cmd toggle [on\|off]` | Master switch: when off, the mod answers nothing |
+| `/cmd channel <global\|party\|guild\|dm\|coop> [on\|off]` | Answer commands only typed in the chats that are on (Tab completes) |
+| `/cmd enable <command>` / `/cmd disable <command>` | Switch one command on or off |
+| `/cmd run <command> [player]` | Runs a stat command (`mp`, `skills`, `catalvl`...) for a player, answer only for you; Tab completes the command and your party members (the mod learns the party from the chat: type `/p list` once) |
+| `/cmd export` / `/cmd import` | Write / read your custom commands in `config/chatcmds-export.json` (share the file with friends) |
 | `/cmd find <text>` | Looks for a key in your SkyBlock profile (helps to set up `!rng`) |
 | `/cmd inflation reset` | Makes today the new base 100 of `!inflation` |
 
@@ -223,6 +229,7 @@ All in `.minecraft/config/`:
 | `chatcmds-rng.json` | Selected RNG drop and stored scores |
 | `chatcmds-data.json` | Inflation base and history |
 | `chatcmds-usage.json` | Command usage counts per player (`!count`) |
+| `chatcmds-export.json` | Custom commands written by `/cmd export` (or the Export button) |
 
 Manual edits of `chatcmds.json` are picked up automatically.
 
@@ -250,5 +257,9 @@ To build on your computer: JDK 25 and Gradle 9.5 or newer, then `gradle build`; 
 | `Hypixel API key missing` | Run `/cmd key <key>` |
 | Nothing happens | Check `/cmd status`; errors are shown only to you, prefixed with `[chatcmds]` |
 | A command is slow | `!phandle` reads the whole Auction House the first time (then cached for 60 s) |
-| `!playing_music` says nothing is playing | Spotify must scrobble to Last.fm and the account must be public |
+| `!song` says nothing is playing | Spotify must scrobble to Last.fm and the account must be public |
 | A message is not sent, or `We blocked your comment` | Hypixel chat filter (links, adult words, song titles...). The mod warns you in your chat. Mask the word with `/cmd censor add <word>` |
+
+## License
+
+MIT, see [LICENSE](LICENSE).

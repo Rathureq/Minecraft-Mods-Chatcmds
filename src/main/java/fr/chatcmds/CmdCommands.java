@@ -91,7 +91,48 @@ final class CmdCommands {
                     chat.local("!paff now uses " + u + ".");
                     return 1;
                 })));
+        // on/off switches
+        cmd.then(ClientCommands.literal("toggle")
+                .executes(c -> setEnabled(chat, !Config.enabled))
+                .then(ClientCommands.literal("on").executes(c -> setEnabled(chat, true)))
+                .then(ClientCommands.literal("off").executes(c -> setEnabled(chat, false))));
+        SuggestionProvider<FabricClientCommandSource> channels = suggest(c -> Config.CHANNELS);
+        cmd.then(ClientCommands.literal("channel")
+                .executes(c -> {
+                    for (String ch : Config.CHANNELS) chat.local(ch + " : " + (Config.channelOn(ch) ? "on" : "off"));
+                    chat.local("/cmd channel <global|party|guild|dm|coop> [on|off] : commands are answered only in the chats that are on.");
+                    return 1;
+                })
+                .then(ClientCommands.argument("name", StringArgumentType.word()).suggests(channels)
+                        .executes(c -> setChannel(chat, StringArgumentType.getString(c, "name"), null))
+                        .then(ClientCommands.literal("on").executes(c -> setChannel(chat, StringArgumentType.getString(c, "name"), true)))
+                        .then(ClientCommands.literal("off").executes(c -> setChannel(chat, StringArgumentType.getString(c, "name"), false)))));
+        cmd.then(ClientCommands.literal("enable").then(ClientCommands.argument("command", StringArgumentType.word())
+                .executes(c -> setCommand(chat, StringArgumentType.getString(c, "command"), true))));
+        cmd.then(ClientCommands.literal("disable").then(ClientCommands.argument("command", StringArgumentType.word())
+                .executes(c -> setCommand(chat, StringArgumentType.getString(c, "command"), false))));
+        cmd.then(ClientCommands.literal("export").executes(c -> {
+            chat.local(CustomCommands.export());
+            return 1;
+        }));
+        cmd.then(ClientCommands.literal("import").executes(c -> {
+            chat.local(CustomCommands.importFile());
+            return 1;
+        }));
+        // run a stat command for yourself, answer shown only to you (Tab completes the command and the player)
+        SuggestionProvider<FabricClientCommandSource> statCmds = suggest(c -> {
+            List<String> l = new java.util.ArrayList<>();
+            for (BuiltIns.Cmd b : BuiltIns.ALL) if (b.label().contains("[player]")) l.addAll(b.names());
+            return l;
+        });
+        cmd.then(ClientCommands.literal("run").then(ClientCommands.argument("command", StringArgumentType.word())
+                .suggests(statCmds)
+                .executes(c -> runLocal(chat, StringArgumentType.getString(c, "command"), ""))
+                .then(ClientCommands.argument("player", StringArgumentType.word()).suggests(onlinePlayers())
+                        .executes(c -> runLocal(chat, StringArgumentType.getString(c, "command"),
+                                StringArgumentType.getString(c, "player"))))));
         cmd.then(ClientCommands.literal("mute").then(ClientCommands.argument("player", StringArgumentType.word())
+                .suggests(onlinePlayers())
                 .executes(c -> {
                     String p = StringArgumentType.getString(c, "player");
                     if (!Text.isPlayerName(p)) {
@@ -284,8 +325,75 @@ final class CmdCommands {
 
     // ---------- helpers ----------
 
+    /** Tab completion with the members of your party (type /p list once if the list is empty). */
+    private static SuggestionProvider<FabricClientCommandSource> onlinePlayers() {
+        return (ctx, builder) -> {
+            String typed = builder.getRemainingLowerCase();
+            for (String n : Party.members(Chat.ownerName())) {
+                if (n.toLowerCase(Locale.ROOT).startsWith(typed)) builder.suggest(n);
+            }
+            return builder.buildFuture();
+        };
+    }
+
+    /** Runs !command [player] as you and shows the answer only to you. */
+    private static int runLocal(Chat chat, String command, String player) {
+        String name = command.startsWith("!") ? command.substring(1) : command;
+        BuiltIns.Cmd b = BuiltIns.find(name.toLowerCase(Locale.ROOT));
+        if (b == null) {
+            chat.local("Unknown command !" + name + ".");
+            return 0;
+        }
+        Out local = new Out() {
+            @Override
+            public void say(String message) {
+                chat.local(message);
+            }
+
+            @Override
+            public void local(String message) {
+                chat.local(message);
+            }
+        };
+        String me = Chat.ownerName();
+        new Dispatcher(local, () -> me).handle(null, me == null ? "" : me, ("!" + name + " " + player).trim());
+        return 1;
+    }
+
+    private static int setEnabled(Chat chat, boolean on) {
+        Config.setEnabled(on);
+        chat.local("Chat Commands is now " + (on ? "ON" : "OFF") + (on ? "." : " : no command will be answered."));
+        return 1;
+    }
+
+    private static int setChannel(Chat chat, String name, Boolean on) {
+        String ch = name.toLowerCase(Locale.ROOT);
+        if (!Config.CHANNELS.contains(ch)) {
+            chat.local("Unknown chat. Use : " + String.join(", ", Config.CHANNELS));
+            return 0;
+        }
+        boolean value = on != null ? on : !Config.channelOn(ch);
+        Config.setChannel(ch, value);
+        chat.local("Commands typed in the " + ch + " chat are now " + (value ? "answered." : "ignored."));
+        return 1;
+    }
+
+    private static int setCommand(Chat chat, String name, boolean on) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.startsWith("!")) n = n.substring(1);
+        if (BuiltIns.find(n) == null && CustomCommands.get(n) == null) {
+            chat.local("No command called !" + n + ".");
+            return 0;
+        }
+        Config.setCommand(n, on);
+        chat.local("!" + n + " is now " + (on ? "enabled." : "disabled."));
+        return 1;
+    }
+
     private static int help(Chat chat) {
         chat.local("Chat Commands - /cmd <subcommand> :");
+        chat.local("run <command> [player]  (answer only for you, Tab completes your party members)");
+        chat.local("toggle [on|off]  channel <global|party|guild|dm|coop> [on|off]  enable|disable <command>  export  import");
         chat.local("gui  status  reload  key <hypixel key>  lastfmkey <key>  link <lastfm user>");
         chat.local("unit <cm|inch>  mute <player>  unmute <player>");
         chat.local("add <name> <response>  remove <name>  list   (" + CustomCommands.HELP + ")");
@@ -294,6 +402,7 @@ final class CmdCommands {
     }
 
     private static int status(Chat chat) {
+        chat.local("Chat Commands : " + (Config.enabled ? "ON" : "OFF"));
         chat.local("Hypixel API key : " + Config.mask(Config.apiKey));
         chat.local("Last.fm API key : " + Config.mask(Config.lastfmKey)
                 + ", account : " + (Config.lastfmUser.isEmpty() ? "not linked" : Config.lastfmUser));

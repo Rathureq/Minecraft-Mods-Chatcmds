@@ -89,6 +89,7 @@ final class TestScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+        Ui.header(graphics, this.width);
         graphics.text(this.font, "Test !" + command + "  (nothing is sent to the chat)", 10, 10, 0xFFFFFF55);
         graphics.text(this.font, "Who writes the command ({user})", 10, 34, 0xFFAAAAAA);
         graphics.text(this.font, "What they type after the command ({arg} {arg2} {args})", 10, 74, 0xFFAAAAAA);

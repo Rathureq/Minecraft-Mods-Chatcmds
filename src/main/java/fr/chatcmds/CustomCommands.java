@@ -105,6 +105,7 @@ final class CustomCommands {
     private static final int MAX_VARS = 50;
     private static final int MAX_VALUE = 100;
     static final int MAX_LINES = 5;
+    static final String EXPORT_FILE = "chatcmds-export.json";
 
     private static final Map<String, String> COMMANDS = new TreeMap<>();
     /** command -> player (lower-case) -> number of uses. */
@@ -201,6 +202,44 @@ final class CustomCommands {
 
     static synchronized String get(String name) {
         return COMMANDS.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** Writes all the commands (without counters or variables) to config/chatcmds-export.json. Returns the path or an error. */
+    static synchronized String export() {
+        try {
+            if (file == null) return "Not ready.";
+            JsonObject cmds = new JsonObject();
+            COMMANDS.forEach(cmds::addProperty);
+            JsonObject root = new JsonObject();
+            root.addProperty("chatcmds_export", 1);
+            root.add("commands", cmds);
+            Path out = file.getParent().resolve(EXPORT_FILE);
+            Files.writeString(out, GSON.toJson(root));
+            return "Exported " + COMMANDS.size() + " command(s) to config/" + EXPORT_FILE;
+        } catch (Exception e) {
+            return "Export failed : " + e.getMessage();
+        }
+    }
+
+    /** Reads config/chatcmds-export.json and adds its commands (existing ones with the same name are replaced). */
+    static synchronized String importFile() {
+        try {
+            if (file == null) return "Not ready.";
+            Path in = file.getParent().resolve(EXPORT_FILE);
+            if (!Files.exists(in)) return "No config/" + EXPORT_FILE + " found. Put the file there first.";
+            JsonObject root = GSON.fromJson(Files.readString(in), JsonObject.class);
+            JsonObject cmds = root == null ? null : Json.obj(root, "commands");
+            if (cmds == null) return "Invalid file : no \"commands\" object.";
+            int ok = 0;
+            int bad = 0;
+            for (var e : cmds.entrySet()) {
+                if (e.getValue().isJsonPrimitive() && add(e.getKey(), e.getValue().getAsString()) == null) ok++;
+                else bad++;
+            }
+            return "Imported " + ok + " command(s)" + (bad > 0 ? ", " + bad + " skipped (invalid or built-in name)" : "") + ".";
+        } catch (Exception e) {
+            return "Import failed : " + e.getMessage();
+        }
     }
 
     static synchronized Map<String, String> all() {

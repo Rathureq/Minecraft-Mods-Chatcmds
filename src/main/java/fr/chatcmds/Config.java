@@ -24,6 +24,13 @@ final class Config {
     static volatile String lastfmUser = "";
     /** "cm" or "inch" (used by !paff). */
     static volatile String unit = "cm";
+    /** Master switch: when false the mod answers nothing. */
+    static volatile boolean enabled = true;
+    /** Chats the mod listens to: global, party, guild, dm, coop. */
+    static final java.util.List<String> CHANNELS = java.util.List.of("global", "party", "guild", "dm", "coop");
+    private static final Set<String> CHANNELS_OFF = ConcurrentHashMap.newKeySet();
+    /** Commands switched off one by one (names without "!"). */
+    private static final Set<String> DISABLED = ConcurrentHashMap.newKeySet();
     private static final Set<String> MUTED = ConcurrentHashMap.newKeySet();
     /** Aliases: short name (no "!") -> command line it runs (no "!"), e.g. p -> pcookie. */
     private static final java.util.Map<String, String> ALIASES = new ConcurrentHashMap<>();
@@ -74,6 +81,15 @@ final class Config {
                 lastfmUser = str(o, "lastfm_user");
                 String u = str(o, "unit").toLowerCase(Locale.ROOT);
                 unit = u.equals("inch") ? "inch" : "cm";
+                enabled = !o.has("enabled") || o.get("enabled").getAsBoolean();
+                CHANNELS_OFF.clear();
+                if (o.has("channels_off") && o.get("channels_off").isJsonArray()) {
+                    for (JsonElement e : o.getAsJsonArray("channels_off")) CHANNELS_OFF.add(e.getAsString());
+                }
+                DISABLED.clear();
+                if (o.has("disabled") && o.get("disabled").isJsonArray()) {
+                    for (JsonElement e : o.getAsJsonArray("disabled")) DISABLED.add(e.getAsString().toLowerCase(Locale.ROOT));
+                }
                 MUTED.clear();
                 if (o.has("muted") && o.get("muted").isJsonArray()) {
                     for (JsonElement e : o.getAsJsonArray("muted")) {
@@ -110,6 +126,13 @@ final class Config {
             o.addProperty("lastfm_key", lastfmKey);
             o.addProperty("lastfm_user", lastfmUser);
             o.addProperty("unit", unit);
+            o.addProperty("enabled", enabled);
+            JsonArray off = new JsonArray();
+            for (String c : new TreeSet<>(CHANNELS_OFF)) off.add(c);
+            o.add("channels_off", off);
+            JsonArray dis = new JsonArray();
+            for (String c : new TreeSet<>(DISABLED)) dis.add(c);
+            o.add("disabled", dis);
             JsonArray muted = new JsonArray();
             for (String m : new TreeSet<>(MUTED)) muted.add(m);
             o.add("muted", muted);
@@ -141,6 +164,31 @@ final class Config {
     }
 
     // ---- helpers ----
+
+    static void setEnabled(boolean on) {
+        enabled = on;
+        save();
+    }
+
+    static boolean channelOn(String channel) {
+        return !CHANNELS_OFF.contains(channel);
+    }
+
+    static void setChannel(String channel, boolean on) {
+        if (on) CHANNELS_OFF.remove(channel);
+        else CHANNELS_OFF.add(channel);
+        save();
+    }
+
+    static boolean commandOn(String name) {
+        return !DISABLED.contains(name.toLowerCase(Locale.ROOT));
+    }
+
+    static void setCommand(String name, boolean on) {
+        if (on) DISABLED.remove(name.toLowerCase(Locale.ROOT));
+        else DISABLED.add(name.toLowerCase(Locale.ROOT));
+        save();
+    }
 
     static boolean isMuted(String name) {
         return name != null && MUTED.contains(name.toLowerCase(Locale.ROOT));

@@ -18,7 +18,7 @@ final class Dispatcher {
      *   [MVP+] Name: !paff     Guild > [MVP+] Name [GM]: !pchim     Party > [MVP+] Name: !comp1
      */
     static final Pattern CHAT_LINE = Pattern.compile(
-            "^(?:(?:Guild|Party|Co-op|From|To) > )?(?:\\[[^\\]]+\\] ?)*(\\w{1,16})(?: \\[[^\\]]+\\])?: (!\\S.*)$");
+            "^(?:(Guild|Party|Co-op|From|To) > )?(?:\\[[^\\]]+\\] ?)*(\\w{1,16})(?: \\[[^\\]]+\\])?: (!\\S.*)$");
     private static final Pattern BLOCKED = Pattern.compile("^We blocked your comment \"(.*)\" because");
     private static final Pattern LASTFM_USER = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{1,14}");
 
@@ -80,12 +80,25 @@ final class Dispatcher {
             return;
         }
         PartyRoles.observe(text);
+        Party.observe(text);
         Rng.observe(text);
         Matcher m = CHAT_LINE.matcher(text);
-        if (m.matches()) handle(m.group(1), m.group(2));
+        if (m.matches()) handle(channelOf(m.group(1)), m.group(2), m.group(3));
     }
 
-    void handle(String sender, String line) {
+    /** Maps the chat prefix to a channel name (see Config.CHANNELS). */
+    static String channelOf(String prefix) {
+        if (prefix == null) return "global";
+        return switch (prefix) {
+            case "Guild" -> "guild";
+            case "Party" -> "party";
+            case "Co-op" -> "coop";
+            default -> "dm";
+        };
+    }
+
+    void handle(String channel, String sender, String line) {
+        if (channel != null && (!Config.enabled || !Config.channelOn(channel))) return;
         String[] parts = line.trim().split("\\s+", 2);
         String cmd = parts[0].substring(1).toLowerCase(Locale.ROOT);
         String args = parts.length > 1 ? parts[1].trim() : "";
@@ -107,6 +120,7 @@ final class Dispatcher {
         String custom = builtin == null ? CustomCommands.get(cmd) : null;
         if (builtin == null && custom == null) return;
         if (builtin != null && builtin.ownerOnly() && !isOwner) return;
+        if (!Config.commandOn(cmd)) return;
         if (!cooldownOk(cooldownKey(cmd))) return;
         Usage.record(cmd, sender);
 
@@ -186,7 +200,7 @@ final class Dispatcher {
             case "rng" -> rng(args);
             case "count" -> out.say(Usage.top(args));
             case "seymour" -> out.say(Chat.heldColor());
-            case "playing_music" -> async(out, () -> LastFm.nowPlaying(out));
+            case "song" -> async(out, () -> LastFm.nowPlaying(out));
             case "music" -> out.say("Best music ever : Bad Omen");
             case "kayoux" -> out.say("KAYOUX");
             case "credit" -> out.say("Mod made by Rathureq in 26.2, Github : Rathureq");

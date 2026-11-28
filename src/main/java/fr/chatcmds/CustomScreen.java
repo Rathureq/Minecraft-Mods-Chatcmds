@@ -17,6 +17,7 @@ final class CustomScreen extends Screen {
     private final int requestedPage;
     private int page;
     private int pages;
+    private static String notice = "";
 
     CustomScreen(Screen parent, int page) {
         super(Component.literal("Custom commands"));
@@ -29,15 +30,27 @@ final class CustomScreen extends Screen {
         int w = this.width - 20;
         this.addRenderableWidget(Button.builder(Component.literal("+ New command"),
                         b -> this.minecraft.gui.setScreen(new EditorScreen(new CustomScreen(parent, 0), "")))
-                .pos(10, 24).size(120, 20).build());
+                .pos(10, 28).size(110, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Export"),
+                        b -> {
+                            notice = CustomCommands.export();
+                            this.minecraft.gui.setScreen(new CustomScreen(parent, page));
+                        })
+                .pos(126, 28).size(70, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Import"),
+                        b -> {
+                            notice = CustomCommands.importFile();
+                            this.minecraft.gui.setScreen(new CustomScreen(parent, page));
+                        })
+                .pos(200, 28).size(70, 20).build());
 
         List<String> names = new ArrayList<>(CustomCommands.all().keySet());
-        int perPage = Math.max(1, (this.height - 100) / ROW);
+        int perPage = Math.max(1, (this.height - 120) / ROW);
         pages = Math.max(1, (names.size() + perPage - 1) / perPage);
         page = Math.min(Math.max(requestedPage, 0), pages - 1);
 
         Map<String, String> all = CustomCommands.all();
-        int y = 52;
+        int y = 58;
         for (int i = page * perPage; i < Math.min(names.size(), (page + 1) * perPage); i++) {
             String n = names.get(i);
             String label = fit("!" + n + "  -  " + all.get(n), w - 12);
@@ -62,10 +75,14 @@ final class CustomScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.text(this.font, "Custom commands  (page " + (page + 1) + "/" + pages + ")", 10, 10, 0xFFFFFF55);
+        Ui.header(graphics, this.width);
+        graphics.text(this.font, "Custom commands  (page " + (page + 1) + "/" + pages + ")", 10, 8, Ui.TITLE);
         if (CustomCommands.all().isEmpty()) {
-            graphics.text(this.font, "None yet. Click \"+ New command\".", 10, 60, 0xFFFFFFFF);
+            graphics.text(this.font, "None yet. Click \"+ New command\".", 10, 64, Ui.TEXT);
         }
+        graphics.text(this.font, fit(notice.isEmpty()
+                ? "Export writes config/" + CustomCommands.EXPORT_FILE + " ; Import reads it back." : notice,
+                this.width - 20), 10, this.height - 44, notice.isEmpty() ? Ui.MUTED : Ui.GOOD);
     }
 
     @Override

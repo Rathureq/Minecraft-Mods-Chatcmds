@@ -230,6 +230,7 @@ final class EditorScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+        Ui.header(graphics, this.width);
         graphics.text(this.font, original == null ? "New command" : "Edit !" + original, 10, 10, 0xFFFFFF55);
         graphics.text(this.font, "Name : people type !name in the chat", 10, 28, 0xFFAAAAAA);
         graphics.text(this.font, "Response : click the buttons below to insert placeholders", 10, 60, 0xFFAAAAAA);
