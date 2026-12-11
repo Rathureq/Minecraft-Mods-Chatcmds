@@ -12,6 +12,10 @@ final class LastFm {
     private LastFm() {}
 
     static void nowPlaying(Out out) throws Exception {
+        if (!Config.listenbrainzUser.isEmpty()) {
+            listenBrainz(out);
+            return;
+        }
         if (Config.lastfmKey.isEmpty()) {
             out.local("Last.fm API key missing. Create one on last.fm/api/account/create, then type /cmd lastfmkey <key>");
             return;
@@ -48,5 +52,33 @@ final class LastFm {
 
         return now ? "Now playing : " + artist + " - " + title
                 : "Nothing playing right now. Last track : " + artist + " - " + title;
+    }
+
+    /** ListenBrainz: public API, no key. Playing-now first, then the last listen. */
+    private static void listenBrainz(Out out) throws Exception {
+        String user = URLEncoder.encode(Config.listenbrainzUser, StandardCharsets.UTF_8).replace("+", "%20");
+        String base = "https://api.listenbrainz.org/1/user/" + user;
+        JsonObject now = Http.getJson(base + "/playing-now", null, null, "ListenBrainz").getAsJsonObject();
+        String playing = trackOf(now);
+        if (playing != null) {
+            out.say("Now playing : " + playing);
+            return;
+        }
+        JsonObject last = Http.getJson(base + "/listens?count=1", null, null, "ListenBrainz").getAsJsonObject();
+        String old = trackOf(last);
+        out.say(old == null ? "No track found on this ListenBrainz account."
+                : "Nothing playing right now. Last track : " + old);
+    }
+
+    /** "Artist - Title" of the first listen of a ListenBrainz response, or null. */
+    static String trackOf(JsonObject root) {
+        JsonObject payload = Json.obj(root, "payload");
+        if (payload == null || !payload.has("listens") || !payload.get("listens").isJsonArray()) return null;
+        JsonArray a = payload.getAsJsonArray("listens");
+        if (a.size() == 0 || !a.get(0).isJsonObject()) return null;
+        JsonObject md = Json.obj(a.get(0).getAsJsonObject(), "track_metadata");
+        if (md == null || !md.has("track_name")) return null;
+        String artist = md.has("artist_name") ? md.get("artist_name").getAsString() : "?";
+        return artist + " - " + md.get("track_name").getAsString();
     }
 }

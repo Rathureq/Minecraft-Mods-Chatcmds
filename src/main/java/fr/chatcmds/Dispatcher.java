@@ -200,7 +200,7 @@ final class Dispatcher {
             case "rng" -> rng(args);
             case "count" -> out.say(Usage.top(args));
             case "seymour" -> out.say(Chat.heldColor());
-            case "song" -> async(out, () -> LastFm.nowPlaying(out));
+            case "song", "playing_music" -> async(out, () -> LastFm.nowPlaying(out));
             case "music" -> out.say("Best music ever : Bad Omen");
             case "kayoux" -> out.say("KAYOUX");
             case "credit" -> out.say("Mod made by Rathureq in 26.2, Github : Rathureq");

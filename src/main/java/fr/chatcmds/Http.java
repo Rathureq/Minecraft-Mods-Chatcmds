@@ -42,7 +42,16 @@ final class Http {
                     : service + " rejected the API key or the account is private.");
         }
         if (code == 429) throw new ApiException(service + " rate limit reached, try again in a few seconds.");
-        if (code != 200) throw new ApiException(service + " answered HTTP " + code + ".");
+        if (code != 200) {
+            String detail = "";
+            try {
+                var o = JsonParser.parseString(res.body()).getAsJsonObject();
+                if (o.has("message")) detail = " : " + o.get("message").getAsString();
+                else if (o.has("error")) detail = " : " + o.get("error").getAsString();
+            } catch (Exception ignored) {
+            }
+            throw new ApiException(service + " answered HTTP " + code + detail + ".");
+        }
         return JsonParser.parseString(res.body());
     }
 }

@@ -25,11 +25,14 @@ all commands in a GUI, and link a Last.fm account to share the song you are list
 | Hypixel API key (needed by `!comp`, `!pb`, `!catalvl`, `!bank`, `!sblvl`, `!mp`, `!rng`) | `/cmd key <key>` |
 | Last.fm API key (needed by `!song`) | `/cmd lastfmkey <key>` |
 | Last.fm account | `/cmd link <username>` |
+| ListenBrainz account (free, no key, used by `!song` instead of Last.fm) | `/cmd listenbrainz <username>` (`off` to go back to Last.fm) |
 | Check what is configured | `/cmd status` |
 
 - Get a Hypixel key on <https://developer.hypixel.net>. Development keys expire: when a command answers
   that the key was rejected, create a new one and run `/cmd key <new key>` again. No restart needed.
-- Get a Last.fm key on <https://www.last.fm/api/account/create>. Spotify can scrobble to Last.fm
+- No Last.fm key (it now requires Last.fm Pro)? Use ListenBrainz instead: create an account on <https://listenbrainz.org>,
+  connect Spotify in its settings (Connect services), then `/cmd listenbrainz <username>`. Your profile must be public.
+- Or get a Last.fm key on <https://www.last.fm/api/account/create>. Spotify can scrobble to Last.fm
   (Spotify settings > connect to Last.fm), which is what lets the mod read your current song.
 - The mod's own messages in your chat are colored : green for information, yellow for a warning or a usage, red for an error, after a gold `[chatcmds]`.
 - `/cmd ...` commands only run on your computer, they are **never sent to the server**. Always type the
@@ -67,7 +70,7 @@ Anyone can use them (the answers come from **your** account, stats are **yours**
 | `chatcmds-export.json` | Custom commands written by `/cmd export` (or the Export button) |
 | `!seymour` | Hex color of the dyed armor piece in your main hand (owner only) |
 | `!rng [drop]` | Fill rate of your selected RNG meter drop: `x rng / x req, x% fill` (see below) |
-| `!song` | Song you are playing right now (Last.fm) |
+| `!song` | Song you are playing right now (ListenBrainz, or Last.fm) |
 | `!music`, `!kayoux`, `!angrelin`, `!roast [name]`, `!metal [name]`, `!credit` | Fun commands |
 
 **Owner-only** (only the logged-in player can use them, the answer is shown only to you):

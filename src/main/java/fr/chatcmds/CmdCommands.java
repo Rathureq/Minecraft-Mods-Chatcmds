@@ -69,6 +69,16 @@ final class CmdCommands {
                     chat.local("Last.fm API key saved " + Config.mask(Config.lastfmKey) + ".");
                     return 1;
                 })));
+        cmd.then(ClientCommands.literal("listenbrainz").then(ClientCommands.argument("user", StringArgumentType.word())
+                .executes(c -> {
+                    String u = StringArgumentType.getString(c, "user");
+                    Config.listenbrainzUser = u.equalsIgnoreCase("off") ? "" : u;
+                    Config.save();
+                    chat.local(Config.listenbrainzUser.isEmpty()
+                            ? "ListenBrainz off : !song reads Last.fm again."
+                            : "ListenBrainz account linked : " + u + ". !song now reads ListenBrainz (no key needed).");
+                    return 1;
+                })));
         cmd.then(ClientCommands.literal("link").then(ClientCommands.argument("user", StringArgumentType.word())
                 .executes(c -> {
                     Config.lastfmUser = StringArgumentType.getString(c, "user");
@@ -394,7 +404,7 @@ final class CmdCommands {
         chat.local("Chat Commands - /cmd <subcommand> :");
         chat.local("run <command> [player]  (answer only for you, Tab completes your party members)");
         chat.local("toggle [on|off]  channel <global|party|guild|dm|coop> [on|off]  enable|disable <command>  export  import");
-        chat.local("gui  status  reload  key <hypixel key>  lastfmkey <key>  link <lastfm user>");
+        chat.local("gui  status  reload  key <hypixel key>  lastfmkey <key>  link <lastfm user>  listenbrainz <user|off>");
         chat.local("unit <cm|inch>  mute <player>  unmute <player>");
         chat.local("add <name> <response>  remove <name>  list   (" + CustomCommands.HELP + ")");
         chat.local("editor [name]  test <name> [args]  censor add|remove|list|defaults  alias <name> <command>|list|remove  rng select|score  find <text>  inflation reset   |   also: /dh");
@@ -406,6 +416,7 @@ final class CmdCommands {
         chat.local("Hypixel API key : " + Config.mask(Config.apiKey));
         chat.local("Last.fm API key : " + Config.mask(Config.lastfmKey)
                 + ", account : " + (Config.lastfmUser.isEmpty() ? "not linked" : Config.lastfmUser));
+        chat.local("ListenBrainz : " + (Config.listenbrainzUser.isEmpty() ? "off" : Config.listenbrainzUser + " (used by !song)"));
         chat.local("!paff unit : " + Config.unit);
         chat.local("Masked words : " + (Config.censored().isEmpty() ? "none" : String.join(", ", Config.censored())));
         chat.local("Muted players : " + (Config.muted().isEmpty() ? "none" : String.join(", ", Config.muted())));

@@ -22,6 +22,8 @@ final class Config {
     static volatile String uuid = "";
     static volatile String lastfmKey = "";
     static volatile String lastfmUser = "";
+    /** ListenBrainz username (no key needed). When set, !song reads ListenBrainz instead of Last.fm. */
+    static volatile String listenbrainzUser = "";
     /** "cm" or "inch" (used by !paff). */
     static volatile String unit = "cm";
     /** Master switch: when false the mod answers nothing. */
@@ -79,6 +81,7 @@ final class Config {
                 uuid = str(o, "uuid");
                 lastfmKey = str(o, "lastfm_key");
                 lastfmUser = str(o, "lastfm_user");
+                listenbrainzUser = str(o, "listenbrainz_user");
                 String u = str(o, "unit").toLowerCase(Locale.ROOT);
                 unit = u.equals("inch") ? "inch" : "cm";
                 enabled = !o.has("enabled") || o.get("enabled").getAsBoolean();
@@ -125,6 +128,7 @@ final class Config {
             o.addProperty("uuid", uuid);
             o.addProperty("lastfm_key", lastfmKey);
             o.addProperty("lastfm_user", lastfmUser);
+            o.addProperty("listenbrainz_user", listenbrainzUser);
             o.addProperty("unit", unit);
             o.addProperty("enabled", enabled);
             JsonArray off = new JsonArray();
